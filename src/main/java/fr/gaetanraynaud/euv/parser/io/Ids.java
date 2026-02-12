@@ -1,20 +1,29 @@
 package fr.gaetanraynaud.euv.parser.io;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import fr.gaetanraynaud.euv.parser.Utils;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.stream.Stream;
 
 public final class Ids {
 
-    public static final Map<Short, String> IDS;
+    public static final int MAX_TOKEN_ID = 0x7FFF;
+
+    public static final String[] NAMED_TOKENS = new String[MAX_TOKEN_ID + 1];
 
     static {
-        Map<Short, String> ids = HashMap.newHashMap(10_000);
-        ids.put((short) 0x09DE, "metadata");
-        ids.put((short) 0x05C1, "ironman");
-        ids.put((short) 0x06B5, "date");
-        ids.put((short) 0x096E, "playthrough_id");
+        try (Stream<String> lines = Files.lines(Utils.getFileFromResources("tokens.txt").toPath())) {
+            lines.forEach(line -> {
+                int spaceIndex = line.indexOf(' ');
 
-        IDS = Collections.unmodifiableMap(ids);
+                if (spaceIndex != -1) {
+                    short id = Short.decode(line.substring(0, spaceIndex));
+                    NAMED_TOKENS[id & 0xFFFF] = line.substring(spaceIndex + 1);
+                }
+            });
+        } catch (IOException e) {
+            throw new RuntimeException("Could not read tokens files.", e);
+        }
     }
 }

@@ -1,10 +1,6 @@
 package fr.gaetanraynaud.euv.parser.io;
 
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public enum JominiTokenType {
     EQUALS(0x0001),
@@ -44,20 +40,44 @@ public enum JominiTokenType {
     N_INT_56_5(0x0d55),
     UNKNOWN(-1);
 
-    private final int id;
+    private static final JominiTokenType[] LOOKUP;
+    private static final int MAX_ID;
 
-    private static final Map<Integer, JominiTokenType> MAP = Collections.unmodifiableMap(
-            Arrays.stream(values()).collect(Collectors.toMap(JominiTokenType::getId, Function.identity())));
+    static {
+        int max = 0;
+        for (JominiTokenType type : values()) {
+            if (type.id > max) {
+                max = type.id;
+            }
+        }
+
+        MAX_ID = max;
+        LOOKUP = new JominiTokenType[MAX_ID + 1];
+
+        Arrays.fill(LOOKUP, UNKNOWN);
+
+        for (JominiTokenType type : values()) {
+            if (type.id >= 0) {
+                LOOKUP[type.id] = type;
+            }
+        }
+    }
+
+    private final int id;
 
     JominiTokenType(int id) {
         this.id = id;
     }
 
-    public int getId() {
-        return id;
+    public static JominiTokenType fromId(int id) {
+        if (id < 0 || id > MAX_ID) {
+            return UNKNOWN;
+        }
+
+        return LOOKUP[id];
     }
 
-    public static JominiTokenType fromId(int id) {
-        return MAP.getOrDefault(id, UNKNOWN);
+    public int getId() {
+        return id;
     }
 }
